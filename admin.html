@@ -116,6 +116,7 @@
     }
     .header-actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       margin-top: 12px;
     }
@@ -179,6 +180,24 @@
     }
     .metric-card .change.up { color: var(--verde); }
     .metric-card .change.down { color: var(--vermelho); }
+    /* Divisão TikTok / Instagram dentro de cada cartão */
+    .metric-card .split {
+      margin-top: 4px;
+      font-size: 10px;
+      line-height: 1.5;
+      color: var(--texto-sub);
+    }
+    .rank-split {
+      display: block;
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--texto-sub);
+    }
+    .aviso-limite {
+      margin: -4px 0 14px;
+      font-size: 11px;
+      color: var(--texto-sub);
+    }
 
     /* ====== SEÇÕES ====== */
     .section {
@@ -222,6 +241,8 @@
     .rank-pos.bronze { background: #FDEBD0; color: #B87333; }
     .rank-name {
       flex: 1;
+      min-width: 0;
+      padding-right: 10px;
       font-size: 12px;
       font-weight: 500;
     }
@@ -294,6 +315,8 @@
     .badge-platform.ios { background: #E8E8E8; color: #333; }
     .badge-platform.android { background: #E8F5E9; color: #2E7D32; }
     .badge-platform.desktop { background: var(--azul-light); color: var(--azul); }
+    .badge-platform.bio-tiktok { background: #1A1A2E; color: #FFFFFF; }
+    .badge-platform.bio-instagram { background: #FCE4EF; color: #AD1457; }
 
     /* ====== LOADING ====== */
     .loading {
@@ -392,7 +415,7 @@
   <div class="login-overlay" id="loginOverlay">
     <div class="login-box">
       <h1>🔒 Admin Sim7</h1>
-      <p>Painel de analytics do Linktree</p>
+      <p>Cliques das bios do TikTok e do Instagram</p>
       <input type="password" id="loginPass" placeholder="Senha de acesso" autocomplete="off">
       <button onclick="doLogin()">Entrar</button>
       <div class="login-error" id="loginError">Senha incorreta</div>
@@ -402,8 +425,14 @@
   <!-- ====== HEADER ====== -->
   <header class="admin-header">
     <h1>📊 Analytics — Sim7 Viagens</h1>
-    <p>Painel de cliques do Linktree</p>
+    <p>Cliques das bios do TikTok e do Instagram, separados e somados</p>
     <div class="header-actions">
+      <!-- Qual bio mostrar: as duas somadas ou uma só -->
+      <select id="filterBio" onchange="loadData()" aria-label="Bio">
+        <option value="todas" selected>TikTok + Instagram (soma)</option>
+        <option value="tiktok">Só TikTok</option>
+        <option value="instagram">Só Instagram</option>
+      </select>
       <select id="filterPeriod" onchange="onPeriodChange()">
         <option value="7">Últimos 7 dias</option>
         <option value="30" selected>Últimos 30 dias</option>
@@ -435,20 +464,26 @@
       <div class="metric-card">
         <div class="label">Hoje</div>
         <div class="value" id="metricToday">0</div>
+        <div class="split" id="splitToday"></div>
       </div>
       <div class="metric-card">
         <div class="label">7 dias</div>
         <div class="value" id="metric7d">0</div>
+        <div class="split" id="split7d"></div>
       </div>
       <div class="metric-card">
         <div class="label">30 dias</div>
         <div class="value" id="metric30d">0</div>
+        <div class="split" id="split30d"></div>
       </div>
       <div class="metric-card">
         <div class="label">Total</div>
         <div class="value" id="metricTotal">0</div>
+        <div class="split" id="splitTotal"></div>
       </div>
     </div>
+
+    <div class="aviso-limite" id="avisoLimite" style="display:none"></div>
 
     <!-- Ranking -->
     <div class="section" id="rankingSection" style="display:none">
@@ -471,6 +506,7 @@
         <table>
           <thead>
             <tr>
+              <th>Bio</th>
               <th>Botão</th>
               <th>Data/Hora</th>
               <th>Plataforma</th>
@@ -500,9 +536,51 @@
     /* ====== SENHA DO ADMIN (troque aqui) ====== */
     var ADMIN_PASSWORD = 'sim7admin2026';
 
+    /* ====== BIOS: cada uma grava os cliques na sua própria tabela ====== */
+    var BIOS = [
+      { id: 'tiktok', nome: 'TikTok', tabela: 'clicks' },
+      { id: 'instagram', nome: 'Instagram', tabela: 'clicks_instagram' }
+    ];
+    // Máximo de cliques por bio carregados para ranking, gráfico e lista
+    var LIMITE_POR_BIO = 20000;
+
     var sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     var currentPage = 0;
     var pageSize = 30;
+
+    // Texto vindo do banco nunca entra na página como HTML
+    function esc(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+      });
+    }
+
+    // Quantos cliques a bio teve desde uma data (ou no total, sem data)
+    async function contarCliques(bio, desde) {
+      var q = sb.from(bio.tabela).select('*', { count: 'exact', head: true });
+      if (desde) q = q.gte('clicked_at', desde);
+      var r = await q;
+      if (r.error) throw r.error;
+      return r.count || 0;
+    }
+
+    // Busca os cliques da bio no período, em páginas, do mais novo para o mais antigo
+    async function buscarCliques(bio, dateFrom, dateTo) {
+      var todos = [];
+      while (todos.length < LIMITE_POR_BIO) {
+        var q = sb.from(bio.tabela).select('*');
+        if (dateFrom) q = q.gte('clicked_at', dateFrom);
+        if (dateTo) q = q.lte('clicked_at', dateTo);
+        var r = await q.order('clicked_at', { ascending: false }).order('id', { ascending: false })
+                       .range(todos.length, todos.length + 999);
+        if (r.error) throw r.error;
+        var linhas = r.data || [];
+        if (linhas.length === 0) break;
+        linhas.forEach(function (c) { c.bio = bio.id; });
+        todos = todos.concat(linhas);
+      }
+      return todos;
+    }
 
     /* ====== PERÍODO PERSONALIZADO ====== */
     function onPeriodChange() {
@@ -556,6 +634,7 @@
        ================================================ */
     async function loadData() {
       var loading = document.getElementById('loadingState');
+      loading.innerHTML = '<div class="spinner"></div>Carregando dados...';
       loading.style.display = 'block';
 
       try {
@@ -575,45 +654,63 @@
           dateFrom = d.toISOString();
         }
 
-        // Buscar todos os cliques
-        var query = sb.from('clicks').select('*').order('clicked_at', { ascending: false });
-        if (dateFrom) query = query.gte('clicked_at', dateFrom);
-        if (dateTo) query = query.lte('clicked_at', dateTo);
-        var { data: clicks, error } = await query.limit(5000);
+        // Bios escolhidas: as duas (soma) ou uma só
+        var escolha = document.getElementById('filterBio').value;
+        var bios = BIOS.filter(function (b) { return escolha === 'todas' || b.id === escolha; });
 
-        if (error) throw error;
-        if (!clicks) clicks = [];
+        // Cliques do período, de cada bio, juntos numa lista só (mais novos primeiro)
+        var porBio = await Promise.all(bios.map(function (b) { return buscarCliques(b, dateFrom, dateTo); }));
+        var clicks = [].concat.apply([], porBio).sort(function (a, b) {
+          return new Date(b.clicked_at) - new Date(a.clicked_at);
+        });
+        var atingiuLimite = porBio.some(function (lista) { return lista.length >= LIMITE_POR_BIO; });
+        var aviso = document.getElementById('avisoLimite');
+        aviso.style.display = atingiuLimite ? '' : 'none';
+        aviso.textContent = atingiuLimite
+          ? 'Ranking, gráfico e lista mostram os ' + LIMITE_POR_BIO.toLocaleString('pt-BR') + ' cliques mais recentes de cada bio no período. Os números de cima são sempre completos.'
+          : '';
 
-        // Métricas
+        // Métricas: contagem exata por bio, somada
         var now = new Date();
-        var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
         var d7 = new Date(); d7.setDate(d7.getDate() - 7);
         var d30 = new Date(); d30.setDate(d30.getDate() - 30);
+        var marcos = [
+          { id: 'Today', desde: new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString() },
+          { id: '7d', desde: d7.toISOString() },
+          { id: '30d', desde: d30.toISOString() },
+          { id: 'Total', desde: null }
+        ];
+        await Promise.all(marcos.map(async function (m) {
+          var contagens = await Promise.all(bios.map(function (b) { return contarCliques(b, m.desde); }));
+          var soma = contagens.reduce(function (a, n) { return a + n; }, 0);
+          document.getElementById('metric' + m.id).textContent = soma.toLocaleString('pt-BR');
+          document.getElementById('split' + m.id).textContent = bios.length > 1
+            ? bios.map(function (b, i) { return b.nome + ' ' + contagens[i].toLocaleString('pt-BR'); }).join(' · ')
+            : '';
+        }));
 
-        var { count: totalCount } = await sb.from('clicks').select('*', { count: 'exact', head: true });
-
-        document.getElementById('metricToday').textContent = clicks.filter(function(c) { return c.clicked_at >= todayStart; }).length;
-        document.getElementById('metric7d').textContent = clicks.filter(function(c) { return c.clicked_at >= d7.toISOString(); }).length;
-        document.getElementById('metric30d').textContent = clicks.filter(function(c) { return c.clicked_at >= d30.toISOString(); }).length;
-        document.getElementById('metricTotal').textContent = totalCount || clicks.length;
-
-        // Ranking
+        // Ranking: botões com o mesmo nome são somados entre as bios
         var buttonCounts = {};
         clicks.forEach(function(c) {
           var name = c.button_name || 'Desconhecido';
-          buttonCounts[name] = (buttonCounts[name] || 0) + 1;
+          if (!buttonCounts[name]) buttonCounts[name] = { total: 0 };
+          buttonCounts[name].total++;
+          buttonCounts[name][c.bio] = (buttonCounts[name][c.bio] || 0) + 1;
         });
-        var ranking = Object.entries(buttonCounts).sort(function(a, b) { return b[1] - a[1]; });
-        var maxCount = ranking.length > 0 ? ranking[0][1] : 1;
+        var ranking = Object.entries(buttonCounts).sort(function(a, b) { return b[1].total - a[1].total; });
+        var maxCount = ranking.length > 0 ? ranking[0][1].total : 1;
 
         var rankHTML = '';
         ranking.forEach(function(item, i) {
           var posClass = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
-          var pct = Math.round((item[1] / maxCount) * 100);
+          var pct = Math.round((item[1].total / maxCount) * 100);
+          var divisao = bios.length > 1
+            ? '<span class="rank-split">' + bios.map(function (b) { return b.nome + ' ' + (item[1][b.id] || 0); }).join(' · ') + '</span>'
+            : '';
           rankHTML += '<div class="rank-item">' +
             '<div class="rank-pos ' + posClass + '">' + (i + 1) + '</div>' +
-            '<div class="rank-name">' + item[0] + '</div>' +
-            '<div class="rank-count">' + item[1] + '</div>' +
+            '<div class="rank-name">' + esc(item[0]) + divisao + '</div>' +
+            '<div class="rank-count">' + item[1].total + '</div>' +
             '<div class="rank-bar-bg"><div class="rank-bar" style="width:' + pct + '%"></div></div>' +
             '</div>';
         });
@@ -634,7 +731,7 @@
         loading.style.display = 'none';
 
       } catch (err) {
-        loading.innerHTML = '<div class="empty">Erro ao carregar: ' + err.message + '</div>';
+        loading.innerHTML = '<div class="empty">Erro ao carregar: ' + esc(err.message) + '</div>';
       }
     }
 
@@ -751,18 +848,20 @@
                          platform.toLowerCase().includes('android') ? 'android' : 'desktop';
         var browser = c.browser || '—';
         var screen = c.screen_width && c.screen_height ? c.screen_width + '×' + c.screen_height : '—';
+        var bioNome = c.bio === 'instagram' ? 'Instagram' : 'TikTok';
 
         html += '<tr>' +
-          '<td><strong>' + (c.button_name || '—') + '</strong></td>' +
+          '<td><span class="badge-platform bio-' + (c.bio === 'instagram' ? 'instagram' : 'tiktok') + '">' + bioNome + '</span></td>' +
+          '<td><strong>' + esc(c.button_name || '—') + '</strong></td>' +
           '<td>' + dateStr + '</td>' +
-          '<td><span class="badge-platform ' + badgeClass + '">' + platform + '</span></td>' +
-          '<td>' + browser + '</td>' +
-          '<td>' + screen + '</td>' +
-          '<td>' + (c.language || '—') + '</td>' +
+          '<td><span class="badge-platform ' + badgeClass + '">' + esc(platform) + '</span></td>' +
+          '<td>' + esc(browser) + '</td>' +
+          '<td>' + esc(screen) + '</td>' +
+          '<td>' + esc(c.language || '—') + '</td>' +
           '</tr>';
       });
 
-      document.getElementById('clicksTable').innerHTML = html || '<tr><td colspan="6" style="text-align:center;padding:20px">Nenhum clique registrado</td></tr>';
+      document.getElementById('clicksTable').innerHTML = html || '<tr><td colspan="7" style="text-align:center;padding:20px">Nenhum clique registrado</td></tr>';
       document.getElementById('btnPrev').disabled = currentPage === 0;
       document.getElementById('btnNext').disabled = start + pageSize >= allClicks.length;
     }
