@@ -254,8 +254,46 @@
     }
 
     /* ================================================
-       CARDS DE SERVIÇOS (aba Serviços)
+       ABA SERVIÇOS — filtro de categorias
        ================================================ */
+    .cat-filter {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .cat-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 8px 2px;
+      border-radius: 999px;
+      border: 1px solid var(--card-border);
+      background: var(--bg);
+      color: var(--texto-sub);
+      font-family: inherit;
+      font-size: clamp(11px, 3.2vw, 12px);
+      font-weight: 600;
+      text-align: center;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .cat-btn:hover { border-color: var(--azul); color: var(--azul); }
+    .cat-btn:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+    .cat-btn.active {
+      background: var(--azul);
+      border-color: var(--azul);
+      color: #FFFFFF;
+    }
+
+    .cat-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+    .cat-panel[hidden] { display: none; }
+
     /* ================================================
        CARDS DE PRODUTO (aba Serviços) — grid 2 colunas
        ================================================ */
@@ -290,7 +328,7 @@
       transition-duration: 0.1s;
     }
 
-    /* ====== IMAGEM DO PRODUTO (trocar src pela imagem real) ====== */
+    /* ====== IMAGEM DO PRODUTO (fotos em img/servicos/) ====== */
     .product-img {
       width: 100%;
       height: 110px;
@@ -309,10 +347,6 @@
       line-height: 1.3;
       margin-bottom: 4px;
       color: var(--texto);
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
     }
 
     .product-price {
@@ -337,6 +371,35 @@
       border-radius: 4px;
       margin-bottom: 4px;
       letter-spacing: 0.3px;
+    }
+    .product-badge--compartilhado { background: var(--azul-light); color: var(--azul-escuro); }
+    .product-badge--privativo { background: #FDEBD8; color: #8A4510; }
+
+    /* Card largo, sem foto (Pacotes / Monte seu roteiro) */
+    .product-card--wide {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      align-items: center;
+      padding: 12px 14px;
+      gap: 12px;
+    }
+    .product-card--wide .product-icon {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--azul-light);
+      color: var(--azul);
+    }
+    .product-card--wide .product-info { padding: 0; flex: 1; }
+    .product-card--wide .product-name { font-size: 13.5px; }
+    .product-desc {
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--texto-sub);
     }
 
     /* Botão "Ver todos" abaixo do grid */
@@ -819,76 +882,362 @@
 
     </div>
 
-    <!-- ====== PAINEL: SERVIÇOS (editar links abaixo) ====== -->
-    <!-- ====== PAINEL: SERVIÇOS — Cards de Produto ====== -->
-    <!-- Para trocar as imagens: substitua o src de cada <img> pela URL real da foto -->
+    <!-- ====== PAINEL: SERVIÇOS — cards por categoria ====== -->
     <div class="tab-panel" id="panelServicos" role="tabpanel">
 
-      <div class="products-grid">
+      <!-- Serviços copiados do site sim7viagens.com em 09/12/2026 (nomes, fotos e preços).
+           Se um preço ou serviço mudar no site, atualize o card correspondente aqui. -->
 
-        <!-- ====== PRODUTO 1: TRANSFER AEROPORTO (editar imagem, nome, preço e link) ====== -->
-        <a href="https://www.sim7viagens.com/transfers" class="product-card" target="_blank" rel="noopener noreferrer">
-          <img src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=400&h=250&fit=crop" alt="Transfer Aeroporto" class="product-img">
-          <div class="product-info">
-            <span class="product-badge">MAIS VENDIDO</span>
-            <div class="product-name">Transfer Aeroporto → Hotel</div>
-            <div class="product-price">a partir de <strong>R$ 59</strong></div>
-          </div>
-        </a>
-
-        <!-- ====== PRODUTO 2: PASSEIO JERICOACOARA (editar imagem, nome, preço e link) ====== -->
-        <a href="https://www.sim7viagens.com/passeios?destino=jericoacoara" class="product-card" target="_blank" rel="noopener noreferrer">
-          <img src="https://images.unsplash.com/photo-1626010454494-61f76e9e0d32?w=400&h=250&fit=crop" alt="Passeio Jericoacoara" class="product-img">
-          <div class="product-info">
-            <div class="product-name">Passeio Jericoacoara</div>
-            <div class="product-price">a partir de <strong>R$ 189</strong></div>
-          </div>
-        </a>
-
-        <!-- ====== PRODUTO 3: CANOA QUEBRADA (editar imagem, nome, preço e link) ====== -->
-        <a href="https://www.sim7viagens.com/passeios" class="product-card" target="_blank" rel="noopener noreferrer">
-          <img src="https://images.unsplash.com/photo-1559494007-9f5847c49d94?w=400&h=250&fit=crop" alt="Canoa Quebrada" class="product-img">
-          <div class="product-info">
-            <div class="product-name">Passeio Canoa Quebrada</div>
-            <div class="product-price">a partir de <strong>R$ 139</strong></div>
-          </div>
-        </a>
-
-        <!-- ====== PRODUTO 4: BEACH PARK (editar imagem, nome, preço e link) ====== -->
-        <a href="https://reservas.sim7viagens.com" class="product-card" target="_blank" rel="noopener noreferrer">
-          <img src="https://images.unsplash.com/photo-1590523741831-ab7e8b8f9c7f?w=400&h=250&fit=crop" alt="Beach Park" class="product-img">
-          <div class="product-info">
-            <span class="product-badge">POPULAR</span>
-            <div class="product-name">Ingresso Beach Park</div>
-            <div class="product-price">a partir de <strong>R$ 260</strong></div>
-          </div>
-        </a>
-
-        <!-- ====== PRODUTO 5: PACOTE FORTALEZA (editar imagem, nome, preço e link) ====== -->
-        <a href="https://www.sim7viagens.com/pacotes" class="product-card" target="_blank" rel="noopener noreferrer">
-          <img src="https://images.unsplash.com/photo-1614094082869-cd4e4b2f59f0?w=400&h=250&fit=crop" alt="Pacote Fortaleza" class="product-img">
-          <div class="product-info">
-            <div class="product-name">Pacote Fortaleza Completo</div>
-            <div class="product-price">a partir de <strong>R$ 499</strong></div>
-          </div>
-        </a>
-
-        <!-- ====== PRODUTO 6: HOSPEDAGEM (editar imagem, nome, preço e link) ====== -->
-        <a href="https://reservas.sim7viagens.com" class="product-card" target="_blank" rel="noopener noreferrer">
-          <img src="https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=400&h=250&fit=crop" alt="Hospedagem" class="product-img">
-          <div class="product-info">
-            <div class="product-name">Hospedagens em Fortaleza</div>
-            <div class="product-price">a partir de <strong>R$ 150</strong>/noite</div>
-          </div>
-        </a>
-
+      <!-- ====== FILTRO DE CATEGORIAS ====== -->
+      <div class="cat-filter" role="group" aria-label="Categorias de serviços">
+        <button type="button" class="cat-btn active" data-cat="passeios" aria-pressed="true">Passeios</button>
+        <button type="button" class="cat-btn" data-cat="transfers" aria-pressed="false">Transfers</button>
+        <button type="button" class="cat-btn" data-cat="ingressos" aria-pressed="false">Ingressos</button>
+        <button type="button" class="cat-btn" data-cat="pacotes" aria-pressed="false">Pacotes</button>
       </div>
 
-      <!-- Botão "Ver todos os serviços" -->
-      <a href="https://reservas.sim7viagens.com" class="btn-ver-todos" target="_blank" rel="noopener noreferrer">
-        Ver todos os serviços
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
-      </a>
+      <!-- ====== PASSEIOS (15) ====== -->
+      <div class="cat-panel" data-cat="passeios">
+        <div class="products-grid">
+        <a href="https://sim7viagens.com/passeios/3-praias-em-1-dia" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/3-praias-em-1-dia.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">3 Praias em 1 Dia</div>
+            <div class="product-price">a partir de <strong>R$ 99,80</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/passeios/lagoinha" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/lagoinha.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Lagoinha</div>
+            <div class="product-price">a partir de <strong>R$ 85</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/passeios/praia-do-cumbuco" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/praia-do-cumbuco.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Praia do Cumbuco</div>
+            <div class="product-price">a partir de <strong>R$ 59,90</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/passeios/litoral-leste-de-jericoacoara-buraco-azul" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/litoral-leste-de-jericoacoara-buraco-azul.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Litoral Leste de Jericoacoara + Buraco Azul</div>
+            <div class="product-price">a partir de <strong>R$ 70</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/passeios/litoral-oeste-de-jericoacoara" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/litoral-oeste-de-jericoacoara.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Litoral Oeste de Jericoacoara</div>
+            <div class="product-price">a partir de <strong>R$ 80</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/passeios/jericoacoara-em-1-dia" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/jericoacoara-em-1-dia.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Jericoacoara em 1 Dia</div>
+            <div class="product-price">a partir de <strong>R$ 199,80</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/passeios/aguas-belas" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/aguas-belas.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Águas Belas</div>
+            <div class="product-price">a partir de <strong>R$ 75</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/passeios/quadriciclo-litoral-leste-de-jericoacoara" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/quadriciclo-litoral-leste-de-jericoacoara.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Quadriciclo Litoral Leste de Jericoacoara</div>
+            <div class="product-price">a partir de <strong>R$ 450</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/passeios/quadriciclo-litoral-oeste-de-jericoacoara" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/quadriciclo-litoral-oeste-de-jericoacoara.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Quadriciclo Litoral Oeste de Jericoacoara</div>
+            <div class="product-price">a partir de <strong>R$ 450</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/passeios/buggy-litoral-oeste-de-jericoacoara" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/buggy-litoral-oeste-de-jericoacoara.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Buggy Litoral Oeste de Jericoacoara</div>
+            <div class="product-price">a partir de <strong>R$ 450</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/passeios/quadriciclo-por-do-sol-jericoacoara" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/quadriciclo-por-do-sol-jericoacoara.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Quadriciclo Pôr do Sol Jericoacoara</div>
+            <div class="product-price">a partir de <strong>R$ 210</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/passeios/buggy-litoral-leste-de-jericoacoara" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/buggy-litoral-leste-de-jericoacoara.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Buggy Litoral Leste de Jericoacoara</div>
+            <div class="product-price">a partir de <strong>R$ 450</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/passeios/passeio-de-canoa-havaiana-em-fortaleza" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/passeio-de-canoa-havaiana-em-fortaleza.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Passeio de Canoa Havaiana em Fortaleza</div>
+            <div class="product-price">a partir de <strong>R$ 50</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/passeios/passeio-de-caiaque-em-fortaleza" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/passeio-de-caiaque-em-fortaleza.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Passeio de Caiaque em Fortaleza</div>
+            <div class="product-price">a partir de <strong>R$ 30</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/passeios/passeio-de-veleiro-mucuripe" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/passeio-de-veleiro-mucuripe.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Passeio de Veleiro - Mucuripe</div>
+            <div class="product-price">a partir de <strong>R$ 80</strong></div>
+          </div>
+        </a>
+        </div>
+        <a href="https://sim7viagens.com/passeios" class="btn-ver-todos" target="_blank" rel="noopener noreferrer">
+          Ver passeios no site
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+        </a>
+      </div>
+
+      <!-- ====== TRANSFERS (15) ====== -->
+      <div class="cat-panel" data-cat="transfers" hidden>
+        <div class="products-grid">
+        <a href="https://sim7viagens.com/transfers/transfer-fortaleza-jericoacoara" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/transfer-fortaleza-jericoacoara.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <span class="product-badge product-badge--compartilhado">COMPARTILHADO</span>
+            <div class="product-name">Transfer Fortaleza x Jericoacoara (Regular)</div>
+            <div class="product-price">a partir de <strong>R$ 164,50</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/transfers/transfer-jericoacoara-fortaleza" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/transfer-jericoacoara-fortaleza.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <span class="product-badge product-badge--compartilhado">COMPARTILHADO</span>
+            <div class="product-name">Transfer Jericoacoara x Fortaleza (Regular)</div>
+            <div class="product-price">a partir de <strong>R$ 164,50</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/transfers/transfer-beach-park" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/transfer-beach-park.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <span class="product-badge product-badge--compartilhado">COMPARTILHADO</span>
+            <div class="product-name">Transfer Beach Park</div>
+            <div class="product-price">a partir de <strong>R$ 59,90</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/transfers/transfer-aeroporto-jeri-vila-jeri" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/transfer-aeroporto-jeri-vila-jeri.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <span class="product-badge product-badge--compartilhado">COMPARTILHADO</span>
+            <div class="product-name">Transfer Aeroporto de Jeri - Vila de Jeri (Regular)</div>
+            <div class="product-price">a partir de <strong>R$ 95</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/transfers/transfer-vila-jeri-aero-jeri" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/transfer-vila-jeri-aero-jeri.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <span class="product-badge product-badge--compartilhado">COMPARTILHADO</span>
+            <div class="product-name">Transfer Vila de Jeri x Aeroporto de Jeri (Regular)</div>
+            <div class="product-price">a partir de <strong>R$ 95</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/transfers/transfer-orla-maritima-aeroporto-de-fortaleza-regular" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/transfer-orla-maritima-aeroporto-de-fortaleza-regular.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <span class="product-badge product-badge--compartilhado">COMPARTILHADO</span>
+            <div class="product-name">Transfer Orla Marítima For x Aeroporto de Fortaleza (Regular)</div>
+            <div class="product-price">a partir de <strong>R$ 44,90</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/transfers/transfer-aero-fortaleza-orla-maritima-fortaleza" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/transfer-aero-fortaleza-orla-maritima-fortaleza.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <span class="product-badge product-badge--compartilhado">COMPARTILHADO</span>
+            <div class="product-name">Transfer Aero de Fortaleza x Orla Marítima Fortaleza (Regular)</div>
+            <div class="product-price">a partir de <strong>R$ 44,90</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/transfers/transfer-vila-de-jeri-aero-jeri-6-pessoas" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/transfer-vila-de-jeri-aero-jeri-6-pessoas.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <span class="product-badge product-badge--privativo">PRIVATIVO</span>
+            <div class="product-name">Transfer Vila de Jeri x Aero Jeri - 6 Pessoas</div>
+            <div class="product-price">a partir de <strong>R$ 570</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/transfers/transfer-aero-jeri-vila-de-jeri-6-pessoas" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/transfer-aero-jeri-vila-de-jeri-6-pessoas.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <span class="product-badge product-badge--privativo">PRIVATIVO</span>
+            <div class="product-name">Transfer Aero Jeri x Vila de Jeri - 6 Pessoas</div>
+            <div class="product-price">a partir de <strong>R$ 570</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/transfers/transfer-vila-de-jeri-aero-jeri-4-pessoas" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/transfer-vila-de-jeri-aero-jeri-4-pessoas.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <span class="product-badge product-badge--privativo">PRIVATIVO</span>
+            <div class="product-name">Transfer Vila de Jeri x Aero Jeri - 4 Pessoas</div>
+            <div class="product-price">a partir de <strong>R$ 380</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/transfers/transfer-jericoacoara-para-fortaleza-6-pessoas" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/transfer-jericoacoara-para-fortaleza-6-pessoas.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <span class="product-badge product-badge--privativo">PRIVATIVO</span>
+            <div class="product-name">Transfer Jericoacoara para Fortaleza - 6 Pessoas</div>
+            <div class="product-price">a partir de <strong>R$ 1.300</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/transfers/transfer-fortaleza-para-jericoacoara-6-pessoas" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/transfer-fortaleza-para-jericoacoara-6-pessoas.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <span class="product-badge product-badge--privativo">PRIVATIVO</span>
+            <div class="product-name">Transfer Fortaleza para Jericoacoara - 6 Pessoas</div>
+            <div class="product-price">a partir de <strong>R$ 1.300</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/transfers/transfer-jericoacoara-para-fortaleza-4-pessoas" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/transfer-jericoacoara-para-fortaleza-4-pessoas.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <span class="product-badge product-badge--privativo">PRIVATIVO</span>
+            <div class="product-name">Transfer Jericoacoara para Fortaleza - 4 Pessoas</div>
+            <div class="product-price">a partir de <strong>R$ 1.100</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/transfers/transfer-fortaleza-para-jericoacoara-4-pessoas" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/transfer-fortaleza-para-jericoacoara-4-pessoas.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <span class="product-badge product-badge--privativo">PRIVATIVO</span>
+            <div class="product-name">Transfer Fortaleza para Jericoacoara - 4 Pessoas</div>
+            <div class="product-price">a partir de <strong>R$ 1.100</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/transfers/transfer-aero-jeri-vila-de-jeri-4-pessoas" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/transfer-aero-jeri-vila-de-jeri-4-pessoas.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <span class="product-badge product-badge--privativo">PRIVATIVO</span>
+            <div class="product-name">Transfer Aero Jeri x Vila de Jeri - 4 Pessoas</div>
+            <div class="product-price">a partir de <strong>R$ 380</strong></div>
+          </div>
+        </a>
+        </div>
+        <a href="https://sim7viagens.com/transfers" class="btn-ver-todos" target="_blank" rel="noopener noreferrer">
+          Ver transfers no site
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+        </a>
+      </div>
+
+      <!-- ====== INGRESSOS (5) ====== -->
+      <div class="cat-panel" data-cat="ingressos" hidden>
+        <div class="products-grid">
+        <a href="https://sim7viagens.com/ingressos/alchymist-blue-lagoon-beach-club-restaurante-combo" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/alchymist-blue-lagoon-beach-club-restaurante-combo.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Alchymist Blue Lagoon + Beach Club Restaurante (Combo)</div>
+            <div class="product-price">a partir de <strong>R$ 130</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/ingressos/iceland-a-terra-do-gelo" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/iceland-a-terra-do-gelo.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Iceland - a Terra do Gelo</div>
+            <div class="product-price">a partir de <strong>R$ 129,90</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/ingressos/alchymist-lagoa-encantada-beach-club" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/alchymist-lagoa-encantada-beach-club.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Alchymist Lagoa Encantada - Beach Club</div>
+            <div class="product-price">a partir de <strong>R$ 35</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/ingressos/alchymist-prehistoric-park" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/alchymist-prehistoric-park.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Alchymist Prehistoric Park</div>
+            <div class="product-price">a partir de <strong>R$ 99,90</strong></div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/ingressos/combo-alchymist-lagoa-prehistoric-park" class="product-card" target="_blank" rel="noopener noreferrer">
+          <img src="img/servicos/combo-alchymist-lagoa-prehistoric-park.webp" alt="" class="product-img" width="520" height="300" loading="lazy" decoding="async">
+          <div class="product-info">
+            <div class="product-name">Combo Alchymist Lagoa + Prehistoric Park</div>
+            <div class="product-price">a partir de <strong>R$ 120</strong></div>
+          </div>
+        </a>
+        </div>
+        <a href="https://sim7viagens.com/ingressos" class="btn-ver-todos" target="_blank" rel="noopener noreferrer">
+          Ver ingressos no site
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+        </a>
+      </div>
+
+      <!-- ====== PACOTES ====== -->
+      <div class="cat-panel" data-cat="pacotes" hidden>
+        <div class="products-grid">
+        <a href="https://sim7viagens.com/pacotes" class="product-card product-card--wide" target="_blank" rel="noopener noreferrer">
+          <div class="product-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a4 4 0 00-8 0v2"/></svg></div>
+          <div class="product-info">
+            <div class="product-name">Pacotes sob medida</div>
+            <div class="product-desc">Pacotes completos para Fortaleza, Jericoacoara e Canoa Quebrada, com hospedagem, passeios e transfers inclusos.</div>
+          </div>
+        </a>
+
+        <a href="https://sim7viagens.com/monte-seu-roteiro" class="product-card product-card--wide" target="_blank" rel="noopener noreferrer">
+          <div class="product-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20l-6-3V4l6 3 6-3 6 3v13l-6-3-6 3z"/><path d="M9 7v13"/><path d="M15 4v13"/></svg></div>
+          <div class="product-info">
+            <div class="product-name">Monte seu roteiro</div>
+            <div class="product-desc">Conte seus destinos, datas e perfil de viagem e nossos especialistas montam o roteiro para você pelo WhatsApp.</div>
+          </div>
+        </a>
+        </div>
+      </div>
 
     </div>
 
@@ -1017,6 +1366,43 @@
         setTimeout(function () { btn.classList.add('visible'); }, 300 + i * 80);
       });
 
+      // Anima a entrada dos itens visíveis de um container
+      function animarItens(container) {
+        var items = Array.prototype.filter.call(
+          container.querySelectorAll('.btn, .product-card, .btn-ver-todos'),
+          function (el) { return el.offsetParent !== null; }
+        );
+        items.forEach(function (item, i) {
+          item.classList.remove('visible');
+          item.style.opacity = '0';
+          item.style.transform = 'translateY(16px)';
+          setTimeout(function () {
+            item.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+            item.style.opacity = '1';
+            item.style.transform = 'translateY(0)';
+            item.classList.add('visible');
+          }, 50 + Math.min(i, 8) * 60);
+        });
+      }
+
+      // Filtro de categorias da aba Serviços
+      var catBtns = document.querySelectorAll('.cat-btn');
+      var catPanels = document.querySelectorAll('.cat-panel');
+      catBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var cat = btn.dataset.cat;
+          catBtns.forEach(function (b) {
+            var ativo = b === btn;
+            b.classList.toggle('active', ativo);
+            b.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+          });
+          catPanels.forEach(function (p) {
+            p.hidden = p.dataset.cat !== cat;
+            if (!p.hidden) animarItens(p);
+          });
+        });
+      });
+
       // Tabs
       var tabBtns = document.querySelectorAll('.tab-btn');
       var panels = document.querySelectorAll('.tab-panel');
@@ -1040,18 +1426,7 @@
           var target = tab === 'links' ? document.getElementById('panelLinks') : document.getElementById('panelServicos');
           target.classList.add('active');
 
-          var items = target.querySelectorAll('.btn, .product-card, .btn-ver-todos');
-          items.forEach(function (item, i) {
-            item.classList.remove('visible');
-            item.style.opacity = '0';
-            item.style.transform = 'translateY(16px)';
-            setTimeout(function () {
-              item.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
-              item.style.opacity = '1';
-              item.style.transform = 'translateY(0)';
-              item.classList.add('visible');
-            }, 50 + i * 60);
-          });
+          animarItens(target);
         });
       });
     });
