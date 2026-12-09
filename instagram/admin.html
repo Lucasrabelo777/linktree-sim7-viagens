@@ -592,6 +592,9 @@
     ];
     // Máximo de cliques por bio carregados para ranking, gráfico e lista
     var LIMITE_POR_BIO = 20000;
+    // As visitas começaram a ser contadas neste momento. A taxa de clique só compara
+    // cliques e visitas daqui para a frente (cliques mais antigos não têm visita registrada).
+    var INICIO_VISITAS = '2026-12-09T20:23:00.000Z';
 
     var sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     var currentPage = 0;
@@ -739,18 +742,25 @@
           { id: '30d', desde: d30.toISOString() },
           { id: 'Total', desde: null }
         ];
-        // Para cada período e cada bio: [visitas, cliques]
+        // Para cada período e cada bio: [visitas, cliques, cliques que entram na taxa]
         var contagensPorMarco = await Promise.all(marcos.map(function (m) {
+          var antesDasVisitas = !m.desde || new Date(m.desde) < new Date(INICIO_VISITAS);
           return Promise.all(bios.map(function (b) {
-            return Promise.all([contar(b.visitas, 'visited_at', m.desde), contar(b.tabela, 'clicked_at', m.desde)]);
+            return Promise.all([
+              contar(b.visitas, 'visited_at', m.desde),
+              contar(b.tabela, 'clicked_at', m.desde),
+              antesDasVisitas ? contar(b.tabela, 'clicked_at', INICIO_VISITAS) : null
+            ]);
           }));
         }));
         if (estaCarga !== cargaAtual) return;
         marcos.forEach(function (m, k) {
           var visitas = contagensPorMarco[k].map(function (par) { return par[0]; });
           var cliques = contagensPorMarco[k].map(function (par) { return par[1]; });
+          var cliquesTaxa = contagensPorMarco[k].map(function (par) { return par[2] == null ? par[1] : par[2]; });
           var somaVisitas = visitas.reduce(function (a, n) { return a + n; }, 0);
           var somaCliques = cliques.reduce(function (a, n) { return a + n; }, 0);
+          var somaCliquesTaxa = cliquesTaxa.reduce(function (a, n) { return a + n; }, 0);
           var variasBios = bios.length > 1;
 
           document.getElementById('visit' + m.id).textContent = numero(somaVisitas);
@@ -759,9 +769,9 @@
             : '';
 
           document.getElementById('metric' + m.id).textContent = numero(somaCliques);
-          document.getElementById('taxa' + m.id).textContent = 'Taxa de clique ' + taxa(somaCliques, somaVisitas);
+          document.getElementById('taxa' + m.id).textContent = 'Taxa de clique ' + taxa(somaCliquesTaxa, somaVisitas);
           document.getElementById('split' + m.id).textContent = variasBios
-            ? bios.map(function (b, i) { return b.nome + ' ' + numero(cliques[i]) + ' · taxa ' + taxa(cliques[i], visitas[i]); }).join('\n')
+            ? bios.map(function (b, i) { return b.nome + ' ' + numero(cliques[i]) + ' · taxa ' + taxa(cliquesTaxa[i], visitas[i]); }).join('\n')
             : '';
         });
 
