@@ -186,6 +186,25 @@
       font-size: 10px;
       line-height: 1.5;
       color: var(--texto-sub);
+      white-space: pre-line;
+    }
+    .metric-card .taxa {
+      margin-top: 2px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--azul);
+    }
+    .metrics-title {
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--azul-escuro);
+    }
+    .metrics-title span {
+      display: block;
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--texto-sub);
     }
     .rank-split {
       display: block;
@@ -415,7 +434,7 @@
   <div class="login-overlay" id="loginOverlay">
     <div class="login-box">
       <h1>🔒 Admin Sim7</h1>
-      <p>Cliques das bios do TikTok e do Instagram</p>
+      <p>Visitas e cliques das bios do TikTok e do Instagram</p>
       <input type="password" id="loginPass" placeholder="Senha de acesso" autocomplete="off">
       <button onclick="doLogin()">Entrar</button>
       <div class="login-error" id="loginError">Senha incorreta</div>
@@ -425,7 +444,7 @@
   <!-- ====== HEADER ====== -->
   <header class="admin-header">
     <h1>📊 Analytics — Sim7 Viagens</h1>
-    <p>Cliques das bios do TikTok e do Instagram, separados e somados</p>
+    <p>Visitas e cliques das bios do TikTok e do Instagram, separados e somados</p>
     <div class="header-actions">
       <!-- Qual bio mostrar: as duas somadas ou uma só -->
       <select id="filterBio" onchange="loadData()" aria-label="Bio">
@@ -459,27 +478,57 @@
       Carregando dados...
     </div>
 
-    <!-- Métricas -->
-    <div class="metrics" id="metricsSection" style="display:none">
-      <div class="metric-card">
-        <div class="label">Hoje</div>
-        <div class="value" id="metricToday">0</div>
-        <div class="split" id="splitToday"></div>
+    <!-- Métricas: visitas (aberturas da página) e cliques (toques em botões) -->
+    <div id="metricsSection" style="display:none">
+      <div class="metrics-title">👁 Visitas <span>Quantas vezes a página foi aberta</span></div>
+      <div class="metrics">
+        <div class="metric-card">
+          <div class="label">Hoje</div>
+          <div class="value" id="visitToday">0</div>
+          <div class="split" id="visitSplitToday"></div>
+        </div>
+        <div class="metric-card">
+          <div class="label">7 dias</div>
+          <div class="value" id="visit7d">0</div>
+          <div class="split" id="visitSplit7d"></div>
+        </div>
+        <div class="metric-card">
+          <div class="label">30 dias</div>
+          <div class="value" id="visit30d">0</div>
+          <div class="split" id="visitSplit30d"></div>
+        </div>
+        <div class="metric-card">
+          <div class="label">Total</div>
+          <div class="value" id="visitTotal">0</div>
+          <div class="split" id="visitSplitTotal"></div>
+        </div>
       </div>
-      <div class="metric-card">
-        <div class="label">7 dias</div>
-        <div class="value" id="metric7d">0</div>
-        <div class="split" id="split7d"></div>
-      </div>
-      <div class="metric-card">
-        <div class="label">30 dias</div>
-        <div class="value" id="metric30d">0</div>
-        <div class="split" id="split30d"></div>
-      </div>
-      <div class="metric-card">
-        <div class="label">Total</div>
-        <div class="value" id="metricTotal">0</div>
-        <div class="split" id="splitTotal"></div>
+      <div class="metrics-title">👆 Cliques <span>Toques em botões e serviços. Taxa de clique = cliques ÷ visitas</span></div>
+      <div class="metrics">
+        <div class="metric-card">
+          <div class="label">Hoje</div>
+          <div class="value" id="metricToday">0</div>
+          <div class="taxa" id="taxaToday"></div>
+          <div class="split" id="splitToday"></div>
+        </div>
+        <div class="metric-card">
+          <div class="label">7 dias</div>
+          <div class="value" id="metric7d">0</div>
+          <div class="taxa" id="taxa7d"></div>
+          <div class="split" id="split7d"></div>
+        </div>
+        <div class="metric-card">
+          <div class="label">30 dias</div>
+          <div class="value" id="metric30d">0</div>
+          <div class="taxa" id="taxa30d"></div>
+          <div class="split" id="split30d"></div>
+        </div>
+        <div class="metric-card">
+          <div class="label">Total</div>
+          <div class="value" id="metricTotal">0</div>
+          <div class="taxa" id="taxaTotal"></div>
+          <div class="split" id="splitTotal"></div>
+        </div>
       </div>
     </div>
 
@@ -536,10 +585,10 @@
     /* ====== SENHA DO ADMIN (troque aqui) ====== */
     var ADMIN_PASSWORD = 'sim7admin2026';
 
-    /* ====== BIOS: cada uma grava os cliques na sua própria tabela ====== */
+    /* ====== BIOS: cada uma grava cliques e visitas nas suas próprias tabelas ====== */
     var BIOS = [
-      { id: 'tiktok', nome: 'TikTok', tabela: 'clicks' },
-      { id: 'instagram', nome: 'Instagram', tabela: 'clicks_instagram' }
+      { id: 'tiktok', nome: 'TikTok', tabela: 'clicks', visitas: 'visits' },
+      { id: 'instagram', nome: 'Instagram', tabela: 'clicks_instagram', visitas: 'visits_instagram' }
     ];
     // Máximo de cliques por bio carregados para ranking, gráfico e lista
     var LIMITE_POR_BIO = 20000;
@@ -555,13 +604,19 @@
       });
     }
 
-    // Quantos cliques a bio teve desde uma data (ou no total, sem data)
-    async function contarCliques(bio, desde) {
-      var q = sb.from(bio.tabela).select('*', { count: 'exact', head: true });
-      if (desde) q = q.gte('clicked_at', desde);
+    // Quantas linhas a tabela tem desde uma data (ou no total, sem data)
+    async function contar(tabela, colunaData, desde) {
+      var q = sb.from(tabela).select('*', { count: 'exact', head: true });
+      if (desde) q = q.gte(colunaData, desde);
       var r = await q;
       if (r.error) throw r.error;
       return r.count || 0;
+    }
+
+    function numero(n) { return n.toLocaleString('pt-BR'); }
+    // Cliques a cada 100 visitas; sem visitas não há taxa
+    function taxa(cliques, visitas) {
+      return visitas ? (cliques / visitas * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : '—';
     }
 
     // Busca os cliques da bio no período, em páginas, do mais novo para o mais antigo
@@ -684,16 +739,29 @@
           { id: '30d', desde: d30.toISOString() },
           { id: 'Total', desde: null }
         ];
+        // Para cada período e cada bio: [visitas, cliques]
         var contagensPorMarco = await Promise.all(marcos.map(function (m) {
-          return Promise.all(bios.map(function (b) { return contarCliques(b, m.desde); }));
+          return Promise.all(bios.map(function (b) {
+            return Promise.all([contar(b.visitas, 'visited_at', m.desde), contar(b.tabela, 'clicked_at', m.desde)]);
+          }));
         }));
         if (estaCarga !== cargaAtual) return;
         marcos.forEach(function (m, k) {
-          var contagens = contagensPorMarco[k];
-          var soma = contagens.reduce(function (a, n) { return a + n; }, 0);
-          document.getElementById('metric' + m.id).textContent = soma.toLocaleString('pt-BR');
-          document.getElementById('split' + m.id).textContent = bios.length > 1
-            ? bios.map(function (b, i) { return b.nome + ' ' + contagens[i].toLocaleString('pt-BR'); }).join(' · ')
+          var visitas = contagensPorMarco[k].map(function (par) { return par[0]; });
+          var cliques = contagensPorMarco[k].map(function (par) { return par[1]; });
+          var somaVisitas = visitas.reduce(function (a, n) { return a + n; }, 0);
+          var somaCliques = cliques.reduce(function (a, n) { return a + n; }, 0);
+          var variasBios = bios.length > 1;
+
+          document.getElementById('visit' + m.id).textContent = numero(somaVisitas);
+          document.getElementById('visitSplit' + m.id).textContent = variasBios
+            ? bios.map(function (b, i) { return b.nome + ' ' + numero(visitas[i]); }).join(' · ')
+            : '';
+
+          document.getElementById('metric' + m.id).textContent = numero(somaCliques);
+          document.getElementById('taxa' + m.id).textContent = 'Taxa de clique ' + taxa(somaCliques, somaVisitas);
+          document.getElementById('split' + m.id).textContent = variasBios
+            ? bios.map(function (b, i) { return b.nome + ' ' + numero(cliques[i]) + ' · taxa ' + taxa(cliques[i], visitas[i]); }).join('\n')
             : '';
         });
 

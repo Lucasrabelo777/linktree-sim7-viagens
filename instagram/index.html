@@ -1293,18 +1293,19 @@
 
   <script>
     /* ================================================
-       CONTAGEM DE CLIQUES — banco Supabase "Linktree"
+       CONTAGEM DE VISITAS E CLIQUES — banco Supabase "Linktree"
        ================================================
        URL do projeto e chave pública (Settings → API no Supabase).
-       O painel que lê estes cliques é o admin.html.
+       O painel que lê estes números é o admin.html.
     */
     var SUPABASE_URL = 'https://lqsjmghjmpjlynlmtqgx.supabase.co';
     var SUPABASE_KEY = 'sb_publishable_JJxm2JjCAESROq7_S69vog_idq_mOhk';
-    // Bio do INSTAGRAM: os cliques ficam numa tabela só dela (a do TikTok usa 'clicks')
+    // Bio do INSTAGRAM: tabelas próprias (a do TikTok usa 'clicks' e 'visits')
     var TABELA_CLIQUES = 'clicks_instagram';
+    var TABELA_VISITAS = 'visits_instagram';
 
     /* ================================================
-       TRACKING DE CLIQUES
+       TRACKING DE VISITAS E CLIQUES
        ================================================ */
     // Detecta plataforma amigável
     function detectPlatform() {
@@ -1320,6 +1321,10 @@
     // Detecta navegador
     function detectBrowser() {
       var ua = navigator.userAgent;
+      // Navegadores internos dos aplicativos (de onde vem a maioria das visitas das bios)
+      if (/Instagram/.test(ua)) return 'Instagram (app)';
+      if (/musical_ly|trill|TikTok|BytedanceWebview/i.test(ua)) return 'TikTok (app)';
+      if (/FBAN|FBAV|FB_IAB/.test(ua)) return 'Facebook (app)';
       if (/CriOS/.test(ua)) return 'Chrome (iOS)';
       if (/FxiOS/.test(ua)) return 'Firefox (iOS)';
       if (/EdgA|Edg\//.test(ua)) return 'Edge';
@@ -1340,13 +1345,13 @@
       return name;
     }
 
-    // Envia o clique para o banco, direto pelo navegador (sem biblioteca externa).
-    // sendBeacon termina o envio mesmo quando o link troca a página, como acontece
-    // nos navegadores internos do Instagram e do TikTok.
-    function trackClick(el) {
-      var data = {
-        button_name: getButtonName(el),
-        button_url: el.href || '',
+    // Robôs e navegadores automáticos não entram na contagem
+    var EH_ROBO = navigator.webdriver === true ||
+      /bot[\/;)\- ]|crawler|spider|externalhit|headless|lighthouse/i.test(navigator.userAgent);
+
+    // Dados do aparelho gravados junto com cada visita e cada clique
+    function dadosDoAparelho() {
+      return {
         user_agent: navigator.userAgent,
         browser: detectBrowser(),
         language: navigator.language,
@@ -1355,16 +1360,49 @@
         screen_height: screen.height,
         platform: detectPlatform()
       };
+    }
+
+    // Grava uma linha no banco, direto pelo navegador (sem biblioteca externa).
+    // sendBeacon termina o envio mesmo quando o link troca a página, como acontece
+    // nos navegadores internos do Instagram e do TikTok.
+    function gravar(tabela, dados) {
+      if (EH_ROBO) return;
       try {
-        var destino = SUPABASE_URL + '/rest/v1/' + TABELA_CLIQUES + '?apikey=' + encodeURIComponent(SUPABASE_KEY);
+        var destino = SUPABASE_URL + '/rest/v1/' + tabela + '?apikey=' + encodeURIComponent(SUPABASE_KEY);
         var enviado = false;
-        if (navigator.sendBeacon) enviado = navigator.sendBeacon(destino, new URLSearchParams(data));
+        if (navigator.sendBeacon) enviado = navigator.sendBeacon(destino, new URLSearchParams(dados));
         if (!enviado) {
-          fetch(destino, { method: 'POST', keepalive: true, body: new URLSearchParams(data) }).catch(function () {});
+          fetch(destino, { method: 'POST', keepalive: true, body: new URLSearchParams(dados) }).catch(function () {});
         }
       } catch (e) {
-        // contagem nunca pode atrapalhar o clique
+        // contagem nunca pode atrapalhar a página
       }
+    }
+
+    function trackClick(el) {
+      var dados = dadosDoAparelho();
+      dados.button_name = getButtonName(el);
+      dados.button_url = el.href || '';
+      gravar(TABELA_CLIQUES, dados);
+    }
+
+    // Uma visita por sessão do navegador: recarregar a página ou voltar de um link
+    // dentro de 30 minutos não conta de novo.
+    function registrarVisita() {
+      try {
+        var ultima = Number(sessionStorage.getItem('sim7_visita') || 0);
+        if (Date.now() - ultima < 30 * 60 * 1000) return;
+        sessionStorage.setItem('sim7_visita', String(Date.now()));
+      } catch (e) {
+        // navegador sem sessionStorage: conta a visita mesmo assim
+      }
+      gravar(TABELA_VISITAS, dadosDoAparelho());
+    }
+    // Página carregada "por antecipação" pelo navegador só conta quando for aberta de verdade
+    if (document.prerendering) {
+      document.addEventListener('prerenderingchange', registrarVisita, { once: true });
+    } else {
+      registrarVisita();
     }
 
     /* ================================================
