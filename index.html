@@ -14,12 +14,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Sim7 Viagens — Seu Receptivo no Ceará</title>
 
-  <!-- ====== META TAGS OPEN GRAPH (editar og:image com URL real da imagem) ====== -->
+  <!-- ====== META TAGS OPEN GRAPH: prévia que aparece ao compartilhar o link (imagem: og-image.jpg) ====== -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Sim7 Viagens — Seu Receptivo no Ceará">
   <meta property="og:description" content="Pacotes, transfers, passeios, hospedagens e ingressos em Fortaleza, Jericoacoara e Canoa Quebrada. Travellers' Choice TripAdvisor 2020–2026.">
-  <meta property="og:image" content="https://reservas.sim7viagens.com/og-image.jpg">
-  <meta property="og:url" content="https://sim7viagens.com">
+  <meta property="og:image" content="https://biotiktok.sim7viagens.com/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://biotiktok.sim7viagens.com/">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="description" content="Sim7 Viagens — Pacotes, transfers, passeios, hospedagens e ingressos no Ceará.">
 
   <!-- ====== FAVICON INLINE (S7 estilizado) ====== -->
@@ -28,6 +31,7 @@
   <!-- ====== GOOGLE FONTS ====== -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://lqsjmghjmpjlynlmtqgx.supabase.co">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <style>
@@ -690,6 +694,7 @@
       to { opacity: 1; transform: translateY(0); }
     }
   </style>
+  <noscript><style>.btn { opacity: 1; transform: none; }</style></noscript>
 </head>
 <body>
 
@@ -1288,29 +1293,21 @@
     <p class="copyright">&copy; 2026 Sim7 Viagens</p>
   </footer>
 
-  <!-- ====== SUPABASE CDN ====== -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-
   <script>
     /* ================================================
-       CONFIGURAÇÃO SUPABASE — COLE SUAS CREDENCIAIS AQUI
+       CONTAGEM DE CLIQUES — banco Supabase "Linktree"
        ================================================
-       1. Acesse https://supabase.com → crie um projeto
-       2. Vá em Settings → API
-       3. Copie a "URL" e a "anon public key"
-       4. Cole abaixo:
+       URL do projeto e chave pública (Settings → API no Supabase).
+       O painel que lê estes cliques é o admin.html.
     */
     var SUPABASE_URL = 'https://lqsjmghjmpjlynlmtqgx.supabase.co';
     var SUPABASE_KEY = 'sb_publishable_JJxm2JjCAESROq7_S69vog_idq_mOhk';
+    // Bio do TIKTOK: os cliques ficam na tabela 'clicks' (a do Instagram usa 'clicks_instagram')
+    var TABELA_CLIQUES = 'clicks';
 
     /* ================================================
        TRACKING DE CLIQUES
        ================================================ */
-    var sb = null;
-    if (SUPABASE_URL !== 'SUA_URL_AQUI' && typeof supabase !== 'undefined') {
-      sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    }
-
     // Detecta plataforma amigável
     function detectPlatform() {
       var ua = navigator.userAgent;
@@ -1345,9 +1342,10 @@
       return name;
     }
 
-    // Envia clique para o Supabase
+    // Envia o clique para o banco, direto pelo navegador (sem biblioteca externa).
+    // sendBeacon termina o envio mesmo quando o link troca a página, como acontece
+    // nos navegadores internos do Instagram e do TikTok.
     function trackClick(el) {
-      if (!sb) return;
       var data = {
         button_name: getButtonName(el),
         button_url: el.href || '',
@@ -1359,8 +1357,16 @@
         screen_height: screen.height,
         platform: detectPlatform()
       };
-      // Envia async — não bloqueia o clique
-      sb.from('clicks').insert([data]).then(function(){}).catch(function(){});
+      try {
+        var destino = SUPABASE_URL + '/rest/v1/' + TABELA_CLIQUES + '?apikey=' + encodeURIComponent(SUPABASE_KEY);
+        var enviado = false;
+        if (navigator.sendBeacon) enviado = navigator.sendBeacon(destino, new URLSearchParams(data));
+        if (!enviado) {
+          fetch(destino, { method: 'POST', keepalive: true, body: new URLSearchParams(data) }).catch(function () {});
+        }
+      } catch (e) {
+        // contagem nunca pode atrapalhar o clique
+      }
     }
 
     /* ================================================

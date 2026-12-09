@@ -632,7 +632,10 @@
     /* ================================================
        CARREGAR DADOS
        ================================================ */
+    var cargaAtual = 0;
     async function loadData() {
+      // Se o filtro mudar no meio do caminho, a carga antiga é descartada
+      var estaCarga = ++cargaAtual;
       var loading = document.getElementById('loadingState');
       loading.innerHTML = '<div class="spinner"></div>Carregando dados...';
       loading.style.display = 'block';
@@ -660,6 +663,7 @@
 
         // Cliques do período, de cada bio, juntos numa lista só (mais novos primeiro)
         var porBio = await Promise.all(bios.map(function (b) { return buscarCliques(b, dateFrom, dateTo); }));
+        if (estaCarga !== cargaAtual) return;
         var clicks = [].concat.apply([], porBio).sort(function (a, b) {
           return new Date(b.clicked_at) - new Date(a.clicked_at);
         });
@@ -680,14 +684,18 @@
           { id: '30d', desde: d30.toISOString() },
           { id: 'Total', desde: null }
         ];
-        await Promise.all(marcos.map(async function (m) {
-          var contagens = await Promise.all(bios.map(function (b) { return contarCliques(b, m.desde); }));
+        var contagensPorMarco = await Promise.all(marcos.map(function (m) {
+          return Promise.all(bios.map(function (b) { return contarCliques(b, m.desde); }));
+        }));
+        if (estaCarga !== cargaAtual) return;
+        marcos.forEach(function (m, k) {
+          var contagens = contagensPorMarco[k];
           var soma = contagens.reduce(function (a, n) { return a + n; }, 0);
           document.getElementById('metric' + m.id).textContent = soma.toLocaleString('pt-BR');
           document.getElementById('split' + m.id).textContent = bios.length > 1
             ? bios.map(function (b, i) { return b.nome + ' ' + contagens[i].toLocaleString('pt-BR'); }).join(' · ')
             : '';
-        }));
+        });
 
         // Ranking: botões com o mesmo nome são somados entre as bios
         var buttonCounts = {};
@@ -716,8 +724,11 @@
         });
         document.getElementById('rankingList').innerHTML = rankHTML || '<div class="empty">Nenhum clique ainda</div>';
 
-        // Gráfico
-        drawChart(clicks);
+        // Gráfico: mesmo período do filtro (em "todo período", desde o primeiro clique)
+        var fimGrafico = dateTo ? new Date(dateTo) : new Date();
+        var inicioGrafico = dateFrom ? new Date(dateFrom)
+          : clicks.length ? new Date(clicks[clicks.length - 1].clicked_at) : new Date();
+        drawChart(clicks, inicioGrafico, fimGrafico);
 
         // Tabela
         currentPage = 0;
@@ -731,6 +742,7 @@
         loading.style.display = 'none';
 
       } catch (err) {
+        if (estaCarga !== cargaAtual) return;
         loading.innerHTML = '<div class="empty">Erro ao carregar: ' + esc(err.message) + '</div>';
       }
     }
@@ -738,7 +750,12 @@
     /* ================================================
        GRÁFICO SIMPLES (Canvas)
        ================================================ */
-    function drawChart(clicks) {
+    // Dia no horário de quem está olhando o painel (não em UTC)
+    function diaLocal(d) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function drawChart(clicks, inicio, fim) {
       var canvas = document.getElementById('chartCanvas');
       var ctx = canvas.getContext('2d');
       var rect = canvas.parentElement.getBoundingClientRect();
@@ -748,23 +765,24 @@
       var W = rect.width;
       var H = rect.height;
 
-      // Agrupar por dia (últimos 30 dias)
-      var days = {};
+      // Um ponto por dia, do início ao fim do período (no mínimo 7 dias, no máximo 1 ano)
       var labels = [];
-      for (var i = 29; i >= 0; i--) {
-        var d = new Date();
-        d.setDate(d.getDate() - i);
-        var key = d.toISOString().split('T')[0];
-        days[key] = 0;
-        labels.push(key);
+      var d = new Date(fim.getFullYear(), fim.getMonth(), fim.getDate());
+      var primeiro = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate());
+      while ((d >= primeiro || labels.length < 7) && labels.length < 366) {
+        labels.unshift(diaLocal(d));
+        d.setDate(d.getDate() - 1);
       }
+      var days = {};
+      labels.forEach(function (k) { days[k] = 0; });
       clicks.forEach(function(c) {
-        var day = c.clicked_at.split('T')[0];
+        var day = diaLocal(new Date(c.clicked_at));
         if (days[day] !== undefined) days[day]++;
       });
 
       var values = labels.map(function(l) { return days[l]; });
-      var maxVal = Math.max.apply(null, values) || 1;
+      // Topo do eixo sempre múltiplo de 4, para as marcações serem números inteiros
+      var maxVal = Math.max(4, Math.ceil(Math.max.apply(null, values) / 4) * 4);
 
       // Fundo
       ctx.clearRect(0, 0, W, H);
@@ -797,8 +815,9 @@
 
         // Barra
         var bh = (v / maxVal) * chartH;
+        var folga = Math.min(2, barW * 0.15);
         ctx.fillStyle = 'rgba(0, 119, 182, 0.15)';
-        ctx.fillRect(padL + i * barW + 2, padT + chartH - bh, barW - 4, bh);
+        ctx.fillRect(padL + i * barW + folga, padT + chartH - bh, barW - 2 * folga, bh);
 
         // Linha
         if (i === 0) ctx.moveTo(x, y);
@@ -808,24 +827,26 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Dots
-      values.forEach(function(v, i) {
+      // Dots (somem quando há dias demais para caber)
+      var raio = values.length <= 45 ? 3 : values.length <= 120 ? 1.5 : 0;
+      if (raio) values.forEach(function(v, i) {
         var x = padL + i * barW + barW / 2;
         var y = padT + chartH - (v / maxVal) * chartH;
         ctx.beginPath();
-        ctx.arc(x, y, 3, 0, Math.PI * 2);
+        ctx.arc(x, y, raio, 0, Math.PI * 2);
         ctx.fillStyle = '#0077B6';
         ctx.fill();
       });
 
-      // Labels do eixo X (a cada 5 dias)
+      // Datas do eixo X: umas 6, espaçadas por igual, sempre incluindo o último dia
+      var passo = Math.max(1, Math.ceil(labels.length / 6));
       ctx.fillStyle = '#8892A5';
       ctx.font = '8px Poppins';
       ctx.textAlign = 'center';
       labels.forEach(function(l, i) {
-        if (i % 5 === 0 || i === labels.length - 1) {
+        if ((labels.length - 1 - i) % passo === 0) {
           var x = padL + i * barW + barW / 2;
-          ctx.fillText(l.slice(5), x, H - 8); // MM-DD
+          ctx.fillText(l.slice(8) + '/' + l.slice(5, 7), x, H - 8); // DD/MM
         }
       });
     }
