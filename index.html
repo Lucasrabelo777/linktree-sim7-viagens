@@ -1347,9 +1347,14 @@
       return name;
     }
 
-    // Robôs e navegadores automáticos não entram na contagem
+    // Robôs e navegadores automáticos não entram na contagem. Inclui os verificadores
+    // de links, que se disfarçam de navegador comum mas se entregam pela tela 800x600
+    // (padrão de navegador automático), por rodar em computador Linux ou por usar o
+    // celular de mentira do Chrome (Nexus 5 com Android 6).
     var EH_ROBO = navigator.webdriver === true ||
-      /bot[\/;)\- ]|crawler|spider|externalhit|headless|lighthouse/i.test(navigator.userAgent);
+      /bot[\/;)\- ]|crawler|spider|externalhit|headless|lighthouse|baidu|\bT7\/|Nexus 5 Build\/MRA58N/i.test(navigator.userAgent) ||
+      (/X11; Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) ||
+      (screen.width === 800 && screen.height === 600);
 
     // Dados do aparelho gravados junto com cada visita e cada clique
     function dadosDoAparelho() {
@@ -1388,15 +1393,15 @@
       gravar(TABELA_CLIQUES, dados);
     }
 
-    // Uma visita por sessão do navegador: recarregar a página ou voltar de um link
-    // dentro de 30 minutos não conta de novo.
+    // Uma visita por pessoa a cada 30 minutos: recarregar, voltar de um link ou tocar
+    // de novo no link da bio (que abre outra aba) dentro desse tempo não conta de novo.
     function registrarVisita() {
       try {
-        var ultima = Number(sessionStorage.getItem('sim7_visita') || 0);
+        var ultima = Number(localStorage.getItem('sim7_visita') || 0);
         if (Date.now() - ultima < 30 * 60 * 1000) return;
-        sessionStorage.setItem('sim7_visita', String(Date.now()));
+        localStorage.setItem('sim7_visita', String(Date.now()));
       } catch (e) {
-        // navegador sem sessionStorage: conta a visita mesmo assim
+        // navegador sem localStorage: conta a visita mesmo assim
       }
       gravar(TABELA_VISITAS, dadosDoAparelho());
     }
